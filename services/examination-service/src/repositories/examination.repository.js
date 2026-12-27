@@ -10,7 +10,11 @@ class ExaminationRepository {
   async findExams(filter = {}, options = {}) { return paginate(ExamSchedule, filter, options); }
 
   async createHallTicket(data) { return HallTicket.create(data); }
-  async findHallTicketByStudent(studentId, semesterId) { return HallTicket.findOne({ studentId, semesterId }).populate('exams.examScheduleId'); }
+  async findHallTicketByStudent(studentId, semesterId) {
+    const filter = { studentId };
+    if (semesterId) filter.semesterId = semesterId; // otherwise the latest ticket
+    return HallTicket.findOne(filter).sort({ createdAt: -1 }).populate('exams.examScheduleId');
+  }
   async updateHallTicketApproval(id, isApproved) { return HallTicket.findByIdAndUpdate(id, { $set: { isApproved } }, { new: true }); }
 }
 

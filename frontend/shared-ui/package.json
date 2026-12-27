@@ -1,0 +1,37 @@
+{
+  "name": "@ulms/shared-ui",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Shared React components, auth, API client and utilities for the ULMS portals",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^3.9.0",
+    "react-hook-form": "^7.53.0",
+    "react-markdown": "^9.0.1",
+    "zod": "^3.22.4"
+  },
+  "peerDependencies": {
+    "@reduxjs/toolkit": "^2.2.1",
+    "@tanstack/react-query": "^5.22.2",
+    "axios": "^1.6.7",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-redux": "^9.1.0",
+    "react-router-dom": "^6.22.1"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.4.8",
+    "@testing-library/react": "^16.0.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.8"
+  }
+}

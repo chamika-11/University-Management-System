@@ -2,30 +2,21 @@ const RequestAggregationService = require('../services/RequestAggregationService
 const ResponseCachingService = require('../services/ResponseCachingService');
 
 class AdminDashboardAggregatorController {
+  /** GET /api/v1/bff/admin/dashboard */
   static async getDashboard(req, res, next) {
     const userId = req.user.id;
-    const cacheKey = `admin:dashboard:${userId}`;
-    const ttl = 15; // Admins get shorter cache for real-time stats
-
     try {
-      const result = await ResponseCachingService.cache(cacheKey, ttl, async () => {
-        const headers = { 'Authorization': req.headers.authorization };
-        
-        const requests = [
-          { key: 'profile', serviceName: 'user', path: `/api/v1/users/admin/${userId}`, headers },
-          { key: 'admissionsStats', serviceName: 'admission', path: '/api/v1/admissions/stats/summary', headers },
-          { key: 'financeOverview', serviceName: 'finance', path: '/api/v1/finance/stats/overview', headers },
-          { key: 'activeAudits', serviceName: 'reporting', path: '/api/v1/audit/recent-alerts', headers },
-          { key: 'reports', serviceName: 'reporting', path: '/api/v1/reports/kpis/summary', headers }
-        ];
-
-        return await RequestAggregationService.aggregate(requests);
-      });
-
-      res.status(200).json({
-        success: true,
-        ...result
-      });
+      // Admins get a shorter cache for near-real-time stats
+      const result = await ResponseCachingService.cache(`admin:dashboard:${userId}`, 15, () =>
+        RequestAggregationService.aggregate([
+          { key: 'profile',         path: '/api/v1/auth/me' },
+          { key: 'admissionsStats', path: '/api/v1/admissions/stats/summary' },
+          { key: 'kpis',            path: '/api/v1/reports/kpis/summary' },
+          { key: 'recentAudit',     path: '/api/v1/audit', params: { limit: 10 } },
+          { key: 'notifications',   path: '/api/v1/notifications/unread-count' },
+        ], req.user)
+      );
+      res.status(200).json({ success: true, ...result });
     } catch (err) {
       next(err);
     }

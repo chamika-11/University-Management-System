@@ -29,6 +29,11 @@ class RBACController {
     res.status(200).json({ success: true, data: { role } });
   });
 
+  removePermission = asyncHandler(async (req, res) => {
+    const role = await rbacService.removePermission(req.params.id, req.params.permissionId);
+    res.status(200).json({ success: true, data: { role } });
+  });
+
   getPermissions = asyncHandler(async (req, res) => {
     const permissions = await rbacService.getAllPermissions();
     res.status(200).json({ success: true, data: { permissions } });

@@ -6,6 +6,7 @@ const tokenService = require('./TokenService');
 const passwordService = require('./PasswordService');
 const auditService = require('./AuditService');
 const publisher = require('../events/publisher');
+const profileRepo = require('../repositories/profile.repository');
 const AppError = require('../utils/AppError');
 const env = require('../config/env');
 const logger = require('../utils/logger');
@@ -14,18 +15,23 @@ class AuthService {
   /**
    * Registers a new user, assigns default role, publishes UserRegistered event.
    */
-  async register({ email, password, profileType, createdBy = null }) {
+  async register({ email, password, profileType, firstName, lastName, createdBy = null, roleName = null }) {
     const exists = await userRepo.existsByEmail(email);
     if (exists) throw AppError.conflict('An account with this email already exists', 'EMAIL_TAKEN');
 
     const passwordErrors = passwordService.validateStrength(password);
     if (passwordErrors.length) throw AppError.badRequest(`Password too weak: ${passwordErrors.join('; ')}`, 'WEAK_PASSWORD');
 
-    const role = await roleRepo.getDefaultRoleForType(profileType);
+    const role = roleName ? await roleRepo.findByName(roleName) : await roleRepo.getDefaultRoleForType(profileType);
     if (!role) throw AppError.internal(`No default role configured for profile type: ${profileType}`);
 
     const passwordHash = await passwordService.hash(password);
     const user = await userRepo.create({ email, passwordHash, roleId: role._id, profileType, createdBy });
+
+    // Create the matching profile right away so /users/profile/me works after first login.
+    if (firstName && lastName) {
+      await profileRepo.create(profileType, { userId: user._id, firstName, lastName });
+    }
 
     await publisher.publish('user.events', {
       eventType: 'user.registered',

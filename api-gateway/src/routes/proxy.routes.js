@@ -2,6 +2,7 @@ const express = require('express');
 const routesConfig = require('../config/routes.config');
 const ProxyController = require('../controllers/ProxyController');
 const authVerify = require('../middlewares/authVerify.middleware');
+const optionalAuth = require('../middlewares/optionalAuth.middleware');
 const withCircuitBreaker = require('../middlewares/circuitBreaker.middleware');
 
 const router = express.Router();
@@ -13,9 +14,8 @@ routesConfig.forEach((route) => {
   middlewares.push(withCircuitBreaker(route.serviceName));
 
   // Add Auth verification middleware if the route is NOT public
-  if (!route.public) {
-    middlewares.push(authVerify);
-  }
+  // Public routes still attach an identity when a valid token is sent.
+  middlewares.push(route.public ? optionalAuth : authVerify);
 
   // Bind express-http-proxy middleware
   router.use(route.path, ...middlewares, ProxyController.createProxy(route));

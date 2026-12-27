@@ -3,15 +3,35 @@
 const profileService = require('../services/ProfileService');
 const asyncHandler = require('../utils/asyncHandler');
 
+// SUPER_ADMIN users are stored with the ADMIN profile type.
+const profileTypeOf = (role) => (role === 'SUPER_ADMIN' ? 'ADMIN' : role);
+
+// Fields each profile type may change about itself via PATCH /profile/me.
+const SELF_EDITABLE = {
+  STUDENT: ['phone', 'photo'],
+  FACULTY: ['phone', 'photo', 'bio', 'office', 'officeHours'],
+  ADMIN:   ['phone', 'photo'],
+  STAFF:   ['phone', 'photo'],
+};
+const pick = require('../utils/pick');
+
 class ProfileController {
   // ── Students ──────────────────────────────────────────────────────────────
   createStudent = asyncHandler(async (req, res) => {
-    const profile = await profileService.createProfile(req.user.id, 'STUDENT', req.body);
+    const { userId, ...data } = req.body;
+    const profile = await profileService.createProfile(userId, 'STUDENT', data);
     res.status(201).json({ success: true, data: { profile } });
   });
 
   getMyProfile = asyncHandler(async (req, res) => {
-    const profile = await profileService.getProfile(req.user.id, req.user.role);
+    const profile = await profileService.getProfile(req.user.id, profileTypeOf(req.user.role));
+    res.status(200).json({ success: true, data: { profile } });
+  });
+
+  updateMyProfile = asyncHandler(async (req, res) => {
+    const type = profileTypeOf(req.user.role);
+    const data = pick(req.body, SELF_EDITABLE[type] || []);
+    const profile = await profileService.updateProfile(req.user.id, type, data);
     res.status(200).json({ success: true, data: { profile } });
   });
 
@@ -20,6 +40,11 @@ class ProfileController {
     const filter = {};
     if (enrollmentStatus) filter.enrollmentStatus = enrollmentStatus;
     if (programId) filter.programId = programId;
+    // ?userIds=a,b,c resolves names for a roster in one call (faculty have no user search).
+    if (req.query.userIds) {
+      const ids = String(req.query.userIds).split(',').map((s) => s.trim()).filter((s) => /^[a-f\d]{24}$/i.test(s)).slice(0, 100);
+      filter.userId = { $in: ids };
+    }
     const result = await profileService.getAllProfiles('STUDENT', filter, { page, limit });
     res.status(200).json({ success: true, data: result.data, pagination: result.pagination });
   });
@@ -36,7 +61,8 @@ class ProfileController {
 
   // ── Faculty ───────────────────────────────────────────────────────────────
   createFaculty = asyncHandler(async (req, res) => {
-    const profile = await profileService.createProfile(req.user.id, 'FACULTY', req.body);
+    const { userId, ...data } = req.body;
+    const profile = await profileService.createProfile(userId, 'FACULTY', data);
     res.status(201).json({ success: true, data: { profile } });
   });
 

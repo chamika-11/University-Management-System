@@ -37,8 +37,10 @@ app.get('/health', (req, res) => {
 
 // Routes
 app.use('/api/v1/auth',  authRoutes);
-app.use('/api/v1/users', userRoutes);
+// Profile routes first: their literal paths (/students, /faculty, /addresses, ...)
+// must win over userRoutes' catch-all GET /:id.
 app.use('/api/v1/users', profileRoutes);
+app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/roles', roleRoutes);
 
 // 404

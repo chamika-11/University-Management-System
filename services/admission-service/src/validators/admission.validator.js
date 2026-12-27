@@ -13,8 +13,14 @@ exports.submitApplicationSchema = z.object({
   }),
 });
 
+// Anonymous applicants must send the application's email; logged-in ones need not.
+exports.acceptOfferSchema = z.object({
+  body: z.object({ email: z.string().email().toLowerCase().optional() }).optional().default({}),
+});
+
 exports.uploadDocsSchema = z.object({
   body: z.object({
+    email: z.string().email().toLowerCase().optional(),
     documents: z.array(
       z.object({
         docType: z.string().min(1),

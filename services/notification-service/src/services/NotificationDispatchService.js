@@ -70,7 +70,10 @@ class NotificationDispatchService {
       channel,
       templateSlug,
       subject,
-      status: 'PENDING',
+      body: bodyText,
+      // In-app notifications are "delivered" the moment they are stored.
+      status: channel === 'IN_APP' ? 'SENT' : 'PENDING',
+      sentAt: channel === 'IN_APP' ? new Date() : null,
       metadata,
     });
 

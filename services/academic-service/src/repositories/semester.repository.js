@@ -33,6 +33,13 @@ class SemesterRepository {
 
   // Registration Windows
   async createWindow(data) { return RegistrationWindow.create(data); }
+  async findWindows(filter = {}) { return RegistrationWindow.find(filter).populate('semesterId', 'name number status').sort({ openDate: -1 }); }
+  async findWindowById(id) { return RegistrationWindow.findById(id); }
+  async updateWindow(id, data) { return RegistrationWindow.findByIdAndUpdate(id, { $set: data }, { new: true }); }
+  async countWindows(semesterId) { return RegistrationWindow.countDocuments({ semesterId }); }
+  async completeOtherActiveSemesters(exceptId) {
+    return Semester.updateMany({ _id: { $ne: exceptId }, status: 'ACTIVE' }, { $set: { status: 'COMPLETED' } });
+  }
   async getActiveWindow(semesterId) { return RegistrationWindow.findOne({ semesterId, isActive: true, openDate: { $lte: new Date() }, closeDate: { $gte: new Date() } }); }
 }
 

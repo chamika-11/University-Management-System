@@ -18,6 +18,9 @@ module.exports = {
   JWT_SECRET: required('JWT_SECRET'),
   JWT_EXPIRES_IN: optional('JWT_EXPIRES_IN', '15m'),
 
+  // Shared secret proving a request came through the gateway (checked by services)
+  INTERNAL_SECRET: optional('INTERNAL_SECRET', ''),
+
   // Redis
   REDIS_URI: optional('REDIS_URI', 'redis://localhost:6379'),
 

@@ -23,6 +23,9 @@ class ScheduleRepository {
   async create(data) { return Schedule.create(data); }
   async findBySectionId(sectionId) { return Schedule.find({ sectionId, isActive: true }).populate('classroomId timeSlotId'); }
   async findBySemesterId(semesterId, filter = {}) { return Schedule.find({ semesterId, isActive: true, ...filter }).populate('classroomId timeSlotId'); }
+  async findForFaculty(facultyId, sectionIds = []) {
+    return Schedule.find({ isActive: true, $or: [{ facultyId }, { sectionId: { $in: sectionIds } }] }).populate('classroomId timeSlotId');
+  }
   async findById(id) { return Schedule.findById(id).populate('classroomId timeSlotId'); }
   async update(id, data) { return Schedule.findByIdAndUpdate(id, { $set: data }, { new: true }).populate('classroomId timeSlotId'); }
   async deactivate(id) { return Schedule.findByIdAndUpdate(id, { $set: { isActive: false } }); }

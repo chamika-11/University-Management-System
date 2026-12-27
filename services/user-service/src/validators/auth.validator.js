@@ -11,7 +11,8 @@ exports.registerSchema = z.object({
   body: z.object({
     email: z.string().email('Invalid email address').toLowerCase(),
     password: passwordSchema,
-    profileType: z.enum(['STUDENT', 'FACULTY', 'ADMIN', 'STAFF'], { errorMap: () => ({ message: 'Invalid profile type' }) }),
+    // Self-registration is for students only; staff accounts are created by admins (POST /users).
+    profileType: z.literal('STUDENT', { errorMap: () => ({ message: 'Only students can self-register' }) }).default('STUDENT'),
     firstName: z.string().min(1).max(100).trim(),
     lastName: z.string().min(1).max(100).trim(),
   }),

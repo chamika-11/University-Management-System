@@ -16,6 +16,7 @@ router.post('/',                   validate(createRoleSchema),       rbacControl
 router.patch('/:id',                                                 rbacController.updateRole);
 router.delete('/:id',              requireRole('SUPER_ADMIN'),       rbacController.deleteRole);
 router.post('/:id/permissions',    validate(assignPermissionsSchema), rbacController.assignPermissions);
+router.delete('/:id/permissions/:permissionId',                       rbacController.removePermission);
 
 router.get('/permissions',         rbacController.getPermissions);
 router.post('/permissions',        validate(createPermissionSchema), rbacController.createPermission);

@@ -26,7 +26,30 @@ class AttendanceRepository {
   }
   async findRecordsBySession(sessionId) { return AttendanceRecord.find({ sessionId }); }
   async findRecordsByStudentSection(studentId, sectionId, semesterId) {
-    return AttendanceRecord.find({ studentId, sectionId, semesterId }).sort({ createdAt: 1 });
+    // Only filter on given fields: `{ sectionId: undefined }` would match nothing.
+    const filter = { studentId };
+    if (sectionId) filter.sectionId = sectionId;
+    if (semesterId) filter.semesterId = semesterId;
+    return AttendanceRecord.find(filter).sort({ createdAt: 1 });
+  }
+
+  /** Status counts per section for one student. */
+  async summarizeByStudent(studentId, semesterId) {
+    const match = { studentId };
+    if (semesterId) match.semesterId = semesterId;
+    return AttendanceRecord.aggregate([
+      { $match: match },
+      { $group: { _id: { sectionId: '$sectionId', semesterId: '$semesterId', status: '$status' }, count: { $sum: 1 } } },
+    ]);
+  }
+
+  /** Closed sessions per section: the denominator (an unmarked student counts as absent). */
+  async countClosedSessionsBySections(sectionIds) {
+    const rows = await AttendanceSession.aggregate([
+      { $match: { sectionId: { $in: sectionIds }, status: 'CLOSED' } },
+      { $group: { _id: '$sectionId', count: { $sum: 1 } } },
+    ]);
+    return Object.fromEntries(rows.map((r) => [r._id, r.count]));
   }
 
   // Attendance percentage calculation for a student in a section

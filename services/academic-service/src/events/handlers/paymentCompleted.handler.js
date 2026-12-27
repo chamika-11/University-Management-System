@@ -18,7 +18,7 @@ module.exports = {
       await enrollmentRepo.updateStatus(enrollmentId, 'CONFIRMED');
       await publisher.publish('academic.events', {
         eventType: 'academic.enrollment_confirmed',
-        payload: { enrollmentId, studentId, sectionId: enrollment.sectionId.toString(), semesterId: enrollment.semesterId.toString() },
+        payload: { enrollmentId, studentId, sectionId: String(enrollment.sectionId?._id ?? enrollment.sectionId), semesterId: String(enrollment.semesterId?._id ?? enrollment.semesterId) },
       });
     } catch (err) { logger.error('[Handler] Failed to confirm enrollment', { error: err.message, enrollmentId }); }
   },

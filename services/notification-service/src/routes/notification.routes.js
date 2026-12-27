@@ -10,14 +10,41 @@ const { requireRole } = require('../middlewares/rbac.middleware');
 const asyncHandler = require('../utils/asyncHandler');
 const dispatcher = require('../services/NotificationDispatchService');
 const paginate = require('../utils/paginate');
+const AppError = require('../utils/AppError');
 
 router.use(authenticate);
 
 // My notifications
 router.get('/', asyncHandler(async (req, res) => {
-  const { page, limit } = req.query;
-  const result = await paginate(NotificationLog, { recipientId: req.user.id }, { page, limit, sort: { createdAt: -1 } });
+  const { page, limit, unread } = req.query;
+  const filter = { recipientId: req.user.id };
+  if (unread === 'true') filter.readAt = null;
+  const result = await paginate(NotificationLog, filter, { page, limit, sort: { createdAt: -1 } });
   res.status(200).json({ success: true, data: result.data, pagination: result.pagination });
+}));
+
+// Unread badge count (bell icon)
+router.get('/unread-count', asyncHandler(async (req, res) => {
+  const count = await NotificationLog.countDocuments({ recipientId: req.user.id, readAt: null });
+  res.status(200).json({ success: true, data: { count } });
+}));
+
+// Mark everything as read
+router.post('/read-all', asyncHandler(async (req, res) => {
+  const result = await NotificationLog.updateMany({ recipientId: req.user.id, readAt: null }, { $set: { readAt: new Date() } });
+  res.status(200).json({ success: true, data: { updated: result.modifiedCount } });
+}));
+
+// Mark one as read (owner only; another user's id is reported as not found)
+router.patch('/:id/read', asyncHandler(async (req, res) => {
+  if (!/^[a-f\d]{24}$/i.test(req.params.id)) throw AppError.badRequest('Invalid notification id', 'INVALID_ID');
+  const notification = await NotificationLog.findOneAndUpdate(
+    { _id: req.params.id, recipientId: req.user.id },
+    { $set: { readAt: new Date() } },
+    { new: true }
+  );
+  if (!notification) throw AppError.notFound('Notification');
+  res.status(200).json({ success: true, data: { notification } });
 }));
 
 // Preferences
@@ -27,10 +54,15 @@ router.get('/preferences', asyncHandler(async (req, res) => {
 }));
 
 router.put('/preferences', asyncHandler(async (req, res) => {
+  // Only preference fields may be set; never userId or other document fields.
+  const update = {};
+  for (const key of ['channels', 'mutedTopics', 'quietHours']) {
+    if (req.body?.[key] !== undefined) update[key] = req.body[key];
+  }
   const pref = await UserPreference.findOneAndUpdate(
     { userId: req.user.id },
-    { $set: req.body },
-    { upsert: true, new: true }
+    { $set: update },
+    { upsert: true, new: true, runValidators: true }
   );
   res.status(200).json({ success: true, data: { preferences: pref } });
 }));
