@@ -1,14 +1,12 @@
 import React from 'react';
 import { RouterProvider } from 'react-router-dom';
+import { ErrorBoundary } from '@ulms/shared-ui';
 import { router } from './routes';
-import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
-function App() {
+export default function App() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary portalName="Admin Portal">
       <RouterProvider router={router} />
     </ErrorBoundary>
   );
 }
-
-export default App;

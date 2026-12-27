@@ -1,17 +1,10 @@
-import axios from 'axios';
-import { getToken } from '../utils/tokenStorage';
+import { createApiClient, logout } from '@ulms/shared-ui';
+import { store } from '../app/store';
 
-const baseURL = import.meta.env.VITE_API_GATEWAY_URL || 'http://localhost:8000';
-
-export const axiosInstance = axios.create({
-  baseURL,
+/** The admin portal's gateway client: bearer token, silent refresh, logout on refresh failure. */
+export const axiosInstance = createApiClient({
+  baseURL: import.meta.env.VITE_API_GATEWAY_URL || 'http://localhost:8000',
+  onAuthFailure: () => store.dispatch(logout()),
 });
 
-axiosInstance.interceptors.request.use((config) => {
-  const token = getToken();
-  if (token) {
-    config.headers = config.headers || {};
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+export const api = axiosInstance;

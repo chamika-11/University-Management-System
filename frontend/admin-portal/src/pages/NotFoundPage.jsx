@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Card } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
+import { Card } from '@ulms/shared-ui';
+import { Button } from '@ulms/shared-ui';
 
 export default function NotFoundPage() {
   return (
