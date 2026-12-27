@@ -11,16 +11,18 @@ const {
   createFacultySchema,
   addAddressSchema,
   addEmergencyContactSchema,
+  updateMyProfileSchema,
 } = require('../validators/profile.validator');
 
 router.use(authenticate);
 
 // My own profile
-router.get('/profile/me', profileController.getMyProfile);
+router.get('/profile/me',   profileController.getMyProfile);
+router.patch('/profile/me', validate(updateMyProfileSchema), profileController.updateMyProfile);
 
 // Student profiles
 router.get('/students',             requireRole('ADMIN', 'FACULTY', 'SUPER_ADMIN', 'STAFF'), profileController.getStudents);
-router.post('/students',            validate(createStudentSchema),                           profileController.createStudent);
+router.post('/students',            requireRole('ADMIN', 'SUPER_ADMIN'), validate(createStudentSchema),                           profileController.createStudent);
 router.get('/students/:userId',     requireRole('ADMIN', 'FACULTY', 'SUPER_ADMIN'),          profileController.getStudent);
 router.patch('/students/:userId',   requireRole('ADMIN', 'SUPER_ADMIN'),                     profileController.updateStudent);
 

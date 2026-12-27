@@ -25,6 +25,11 @@ class TokenRepository {
     return RefreshToken.findOne({ tokenHash: this._hash(rawToken), isRevoked: false });
   }
 
+  /** Finds a refresh token whether or not it is revoked (used for reuse detection). */
+  async findAnyRefreshToken(rawToken) {
+    return RefreshToken.findOne({ tokenHash: this._hash(rawToken) });
+  }
+
   async revokeRefreshToken(rawToken) {
     return RefreshToken.findOneAndUpdate({ tokenHash: this._hash(rawToken) }, { $set: { isRevoked: true } });
   }

@@ -16,5 +16,6 @@ router.post('/financial', controller.generateFinancial);
 router.get('/financial',  controller.getFinancialList);
 
 router.get('/audit', controller.getAuditTrail);
+router.get('/kpis/summary', controller.getKpiSummary);
 
 module.exports = router;

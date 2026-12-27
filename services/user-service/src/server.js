@@ -6,6 +6,7 @@ const { connectKafka, disconnectKafka } = require('./config/kafka');
 const { connectRedis, disconnectRedis } = require('./config/redis');
 const env = require('./config/env');
 const rbacService = require('./services/RBACService');
+const { ensureSuperAdmin } = require('./services/BootstrapService');
 const logger = require('./utils/logger');
 
 let server;
@@ -18,6 +19,7 @@ const start = async () => {
     // 2. Seed default roles if this is a fresh DB
     await rbacService.seedDefaults();
     logger.info('[Startup] Default roles seeded');
+    await ensureSuperAdmin();
 
     // 3. Connect to Redis (optional — degrades gracefully)
     await connectRedis();

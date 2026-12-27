@@ -12,6 +12,11 @@ module.exports = {
   KAFKA_BROKERS: optional('KAFKA_BROKERS', 'localhost:9092').split(','),
   KAFKA_CLIENT_ID: optional('KAFKA_CLIENT_ID', 'document-service'),
   UPLOAD_DIR:    optional('UPLOAD_DIR', 'services/document-service/uploads'),
-  ALLOWED_FILE_TYPES: optional('ALLOWED_FILE_TYPES', 'image/jpeg,image/png,application/pdf').split(','),
+  ALLOWED_FILE_TYPES: optional('ALLOWED_FILE_TYPES', [
+    'image/jpeg', 'image/png', 'application/pdf', 'text/plain', 'application/zip', 'application/x-zip-compressed',
+    'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ].join(',')).split(','),
   MAX_FILE_SIZE_BYTES: parseInt(optional('MAX_FILE_SIZE_BYTES', '10485760'), 10),
 };

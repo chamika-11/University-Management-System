@@ -10,6 +10,7 @@ router.use(authenticate);
 
 router.get('/schedules', controller.list);
 router.get('/tickets',    controller.getTicket);
+router.get('/tickets/student/:studentId', requireRole('ADMIN', 'SUPER_ADMIN'), controller.getTicket);
 
 router.post('/schedules', requireRole('ADMIN', 'SUPER_ADMIN'), controller.schedule);
 router.post('/tickets',   requireRole('ADMIN', 'SUPER_ADMIN'), controller.generateTicket);

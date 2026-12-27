@@ -78,8 +78,10 @@ class IssueReturnService {
     return { loan };
   }
 
-  async renewBook(loanId) {
+  async renewBook(loanId, studentId) {
     const loan = await libraryRepo.findLoanById(loanId);
+    // Students may renew only their own loans; others are reported as not found.
+    if (loan && studentId && loan.studentId !== studentId) throw AppError.notFound('Loan');
     if (!loan || loan.status !== 'ISSUED') throw AppError.badRequest('Loan is not active', 'INVALID_LOAN');
     if (loan.renewCount >= 2) throw AppError.badRequest('Maximum renewal limit reached', 'RENEW_LIMIT_EXCEEDED');
 

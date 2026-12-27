@@ -1,3 +1,10 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Faculty theme: overrides the shared palette in @ulms/shared-ui/styles.css. */
+:root {
+  --brand: #0f766e;
+  --brand-strong: #134e4a;
+  --accent: #b45309;
+}

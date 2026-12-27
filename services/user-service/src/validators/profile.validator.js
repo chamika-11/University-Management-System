@@ -11,8 +11,10 @@ const baseProfileBody = z.object({
   photo: z.string().url().optional(),
 });
 
+// Admins create profiles for another user, so the target userId is required.
 exports.createStudentSchema = z.object({
   body: baseProfileBody.extend({
+    userId: z.string().min(1, 'userId is required'),
     programId: z.string().optional(),
     enrollmentYear: z.number().int().min(2000).max(2100).optional(),
     nationality: z.string().max(100).optional(),
@@ -22,6 +24,7 @@ exports.createStudentSchema = z.object({
 
 exports.createFacultySchema = z.object({
   body: baseProfileBody.extend({
+    userId: z.string().min(1, 'userId is required'),
     departmentId: z.string().optional(),
     designation: z.string().max(100).optional(),
     specializations: z.array(z.string()).optional(),
@@ -29,6 +32,18 @@ exports.createFacultySchema = z.object({
     office: z.string().max(100).optional(),
     employmentType: z.enum(['FULL_TIME', 'PART_TIME', 'CONTRACT', 'VISITING']).optional(),
   }),
+});
+
+// Self-service profile edit: contact details only. Identity, academic and
+// employment fields stay admin-managed.
+exports.updateMyProfileSchema = z.object({
+  body: z.object({
+    phone: z.string().regex(/^\+?[\d\s\-()]{7,20}$/).optional(),
+    photo: z.string().url().optional(),
+    bio: z.string().max(2000).optional(),
+    office: z.string().max(100).optional(),
+    officeHours: z.string().max(200).optional(),
+  }).strict(),
 });
 
 exports.createAdminSchema = z.object({

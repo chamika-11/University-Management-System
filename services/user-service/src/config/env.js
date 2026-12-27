@@ -36,4 +36,8 @@ module.exports = {
 
   // MFA
   MFA_ISSUER: optional('MFA_ISSUER', 'ULMS University'),
+
+  // First SUPER_ADMIN, created on startup if none exists (see services/BootstrapService.js)
+  BOOTSTRAP_ADMIN_EMAIL: optional('BOOTSTRAP_ADMIN_EMAIL', ''),
+  BOOTSTRAP_ADMIN_PASSWORD: optional('BOOTSTRAP_ADMIN_PASSWORD', ''),
 };

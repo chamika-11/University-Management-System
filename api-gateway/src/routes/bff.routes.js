@@ -7,8 +7,10 @@ const AdminDashboardAggregatorController = require('../controllers/AdminDashboar
 
 const router = express.Router();
 
-router.get('/student/dashboard', authVerify, requireRole('student'), StudentDashboardAggregatorController.getDashboard);
-router.get('/faculty/dashboard', authVerify, requireRole('faculty'), FacultyDashboardAggregatorController.getDashboard);
-router.get('/admin/dashboard', authVerify, requireRole('admin', 'super_admin'), AdminDashboardAggregatorController.getDashboard);
+// Role names match the JWT `role` claim issued by user-service (uppercase).
+router.get('/student/dashboard', authVerify, requireRole('STUDENT'), StudentDashboardAggregatorController.getDashboard);
+router.get('/student/timetable', authVerify, requireRole('STUDENT'), StudentDashboardAggregatorController.getTimetable);
+router.get('/faculty/dashboard', authVerify, requireRole('FACULTY'), FacultyDashboardAggregatorController.getDashboard);
+router.get('/admin/dashboard',   authVerify, requireRole('ADMIN', 'SUPER_ADMIN', 'STAFF'), AdminDashboardAggregatorController.getDashboard);
 
 module.exports = router;

@@ -39,6 +39,13 @@ class EnrollmentService {
     if (!section || !section.isActive) throw AppError.notFound('Course section');
     if (section.semesterId._id.toString() !== semesterId) throw AppError.badRequest('Section does not belong to this semester', 'SECTION_SEMESTER_MISMATCH');
 
+    // 1b. Registration window: once an admin defines windows for a semester,
+    // enrollment is only allowed while one of them is open. Semesters without
+    // any window stay open (keeps existing data working).
+    if ((await semesterRepo.countWindows(semesterId)) > 0 && !(await semesterRepo.getActiveWindow(semesterId))) {
+      throw AppError.forbidden('Registration is closed for this semester', 'REGISTRATION_CLOSED');
+    }
+
     // 2. Check if already enrolled
     const existingEnrollment = await enrollmentRepo.findByStudentSection(studentId, sectionId);
     if (existingEnrollment && ['CONFIRMED', 'PENDING', 'WAITLISTED'].includes(existingEnrollment.status)) {
@@ -61,13 +68,7 @@ class EnrollmentService {
 
     try {
       // 5. Create enrollment record
-      const enrollment = await enrollmentRepo.create({
-        studentId,
-        sectionId,
-        semesterId,
-        status: 'CONFIRMED',
-        enrolledAt: new Date(),
-      });
+      const enrollment = await enrollmentRepo.confirm({ studentId, sectionId, semesterId });
 
       // 6. Increment enrolled count on section
       await semesterRepo.incrementEnrolled(sectionId);
@@ -94,20 +95,24 @@ class EnrollmentService {
     if (enrollment.studentId !== studentId) throw AppError.forbidden('Cannot drop another student\'s enrollment', 'FORBIDDEN');
     if (!['CONFIRMED', 'PENDING'].includes(enrollment.status)) throw AppError.badRequest('Enrollment cannot be dropped', 'INVALID_STATUS');
 
+    // findById populates section/semester; work with plain ids from here on.
+    const sectionId = String(enrollment.sectionId?._id ?? enrollment.sectionId);
+    const semesterId = String(enrollment.semesterId?._id ?? enrollment.semesterId);
+
     // Update enrollment status
     await enrollmentRepo.softDelete(enrollmentId);
 
     // Decrement section count
-    await semesterRepo.decrementEnrolled(enrollment.sectionId);
+    await semesterRepo.decrementEnrolled(sectionId);
 
     // Publish seat released event
     await publisher.publish('academic.events', {
       eventType: 'academic.seat_released',
-      payload: { sectionId: enrollment.sectionId.toString(), studentId },
+      payload: { sectionId, studentId },
     });
 
     // Promote from waitlist
-    await this._promoteFromWaitlist(enrollment.sectionId.toString(), enrollment.semesterId.toString());
+    await this._promoteFromWaitlist(sectionId, semesterId);
 
     return { message: 'Enrollment dropped successfully' };
   }
@@ -122,13 +127,7 @@ class EnrollmentService {
     const next = waitlist[0];
 
     // Create confirmed enrollment for promoted student
-    await enrollmentRepo.create({
-      studentId: next.studentId,
-      sectionId,
-      semesterId,
-      status: 'CONFIRMED',
-      enrolledAt: new Date(),
-    });
+    await enrollmentRepo.confirm({ studentId: next.studentId, sectionId, semesterId });
 
     await semesterRepo.incrementEnrolled(sectionId);
     await enrollmentRepo.promoteFromWaitlist(next._id);
@@ -155,8 +154,8 @@ class EnrollmentService {
     return { waitlistEntry: entry, message: `Added to waitlist at position ${entry.position}` };
   }
 
-  async getStudentEnrollments(studentId, semesterId) {
-    return enrollmentRepo.findByStudentSemester(studentId, semesterId);
+  async getStudentEnrollments(studentId, semesterId, status) {
+    return enrollmentRepo.findByStudentSemester(studentId, semesterId, status);
   }
 
   async getSectionEnrollments(sectionId, options = {}) {

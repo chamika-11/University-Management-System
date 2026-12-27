@@ -15,11 +15,14 @@ class PaymentController {
     const { invoiceId, cardNumber } = req.body;
 
     const invoice = await Invoice.findById(invoiceId);
-    if (!invoice) throw AppError.notFound('Invoice');
+    const isStaff = ['ADMIN', 'STAFF', 'SUPER_ADMIN'].includes(req.user.role);
+    if (!invoice || (invoice.userId !== req.user.id && !isStaff)) throw AppError.notFound('Invoice');
+    if (invoice.status === 'VOID') throw AppError.badRequest('Invoice has been voided', 'INVOICE_VOID');
     if (invoice.status === 'PAID') throw AppError.badRequest('Invoice is already paid', 'ALREADY_PAID');
 
-    // Simulate gateway success card check
-    if (cardNumber && cardNumber.startsWith('4111')) {
+    // Simulated gateway: cards starting 4000 are declined (cf. Stripe's 4000 0000 0000 0002
+    // test card); any other number, e.g. 4111 1111 1111 1111, succeeds.
+    if (cardNumber && String(cardNumber).replace(/\s/g, '').startsWith('4000')) {
       throw AppError.badRequest('Card declined by gateway', 'PAYMENT_DECLINED');
     }
 

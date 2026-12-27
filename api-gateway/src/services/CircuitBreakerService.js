@@ -43,6 +43,19 @@ class CircuitBreakerService {
     }
   }
 
+  /**
+   * Proxied requests don't run through breaker.fire(), so feed their outcome
+   * into the breaker's rolling stats by firing a settled promise. (Firing while
+   * the circuit is open just rejects immediately, which we ignore.)
+   */
+  static recordSuccess(serviceName) {
+    this.getBreaker(serviceName).fire(() => Promise.resolve()).catch(() => {});
+  }
+
+  static recordFailure(serviceName, err = new Error('Upstream failure')) {
+    this.getBreaker(serviceName).fire(() => Promise.reject(err)).catch(() => {});
+  }
+
   static getStats() {
     const stats = {};
     for (const [name, breaker] of breakers.entries()) {

@@ -7,6 +7,7 @@ const submissionSchema = new mongoose.Schema({
   studentId:    { type: String, required: true, index: true }, // userId
   fileUrl:      { type: String, required: true }, // document-service link
   submittedAt:  { type: Date, default: Date.now },
+  isLate:       { type: Boolean, default: false }, // submitted after the assignment's dueDate
   marksObtained:{ type: Number, default: null },
   feedback:     { type: String, default: '' },
   gradedBy:     { type: String, default: null }, // facultyId

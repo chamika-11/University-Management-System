@@ -39,7 +39,11 @@ class CatalogService {
   }
   async getPrograms(filter = {}) { return catalogRepo.findPrograms(filter); }
   async getProgram(id) { const p = await catalogRepo.findProgramById(id); if (!p) throw AppError.notFound('Program'); return p; }
-  async updateProgram(id, data) { const p = await catalogRepo.updateProgram(id, data); if (!p) throw AppError.notFound('Program'); return p; }
+  async updateProgram(id, data) {
+    const p = await catalogRepo.updateProgram(id, pick(data, ['name', 'degreeType', 'durationYears', 'totalCredits', 'description', 'isActive']));
+    if (!p) throw AppError.notFound('Program');
+    return p;
+  }
 
   // ── Courses ──────────────────────────────────────────────────────────────
   async createCourse(data) {

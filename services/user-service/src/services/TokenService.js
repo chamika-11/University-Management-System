@@ -43,7 +43,7 @@ class TokenService {
     if (!storedToken) {
       // Token not found or already revoked — possible token reuse (theft)
       // Try to find and revoke the family
-      const anyToken = await this._findAnyByRawToken(rawOldToken);
+      const anyToken = await tokenRepo.findAnyRefreshToken(rawOldToken);
       if (anyToken) {
         await tokenRepo.revokeTokenFamily(anyToken.family);
       }

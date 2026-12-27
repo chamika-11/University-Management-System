@@ -34,7 +34,7 @@ class CatalogController {
   });
 
   renew = asyncHandler(async (req, res) => {
-    const loan = await libraryService.renewBook(req.params.loanId);
+    const loan = await libraryService.renewBook(req.params.loanId, req.user.id);
     res.status(200).json({ success: true, data: { loan } });
   });
 

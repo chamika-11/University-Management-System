@@ -3,6 +3,7 @@
 const scheduleRepo = require('../repositories/schedule.repository');
 const publisher = require('../events/publisher');
 const AppError = require('../utils/AppError');
+const academic = require('../utils/academicClient');
 const pick = require('../utils/pick');
 const logger = require('../utils/logger');
 
@@ -46,6 +47,18 @@ class ScheduleService {
 
   async getSchedulesBySemester(semesterId, filter = {}) { return scheduleRepo.findBySemesterId(semesterId, filter); }
   async getSchedulesBySection(sectionId) { return scheduleRepo.findBySectionId(sectionId); }
+  /**
+   * Weekly timetable for a faculty member: schedules assigned to them directly,
+   * plus schedules of the sections they teach (when they ask for their own).
+   * Sorted Monday-first by day, then start time.
+   */
+  async getFacultySchedule(facultyId, user) {
+    const sectionIds = user.id === facultyId ? await academic.getMySectionIds(user) : [];
+    const schedules = await scheduleRepo.findForFaculty(facultyId, sectionIds);
+    const day = (s) => ((s.timeSlotId?.dayOfWeek ?? 7) + 6) % 7; // Monday = 0 ... Sunday = 6
+    return schedules.sort((a, b) => day(a) - day(b) || String(a.timeSlotId?.startTime).localeCompare(String(b.timeSlotId?.startTime)));
+  }
+
   async getSchedule(id) { const s = await scheduleRepo.findById(id); if (!s) throw AppError.notFound('Schedule'); return s; }
   async updateSchedule(id, data) {
     const schedule = await scheduleRepo.findById(id);

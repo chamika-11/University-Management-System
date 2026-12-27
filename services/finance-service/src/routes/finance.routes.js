@@ -12,6 +12,7 @@ router.use(authenticate);
 // Invoices
 router.get('/invoices/me', invoice.getMyInvoices);
 router.get('/invoices',    requireRole('ADMIN', 'STAFF', 'SUPER_ADMIN'), invoice.getAll);
+router.get('/invoices/student/:studentId', invoice.getStudentOutstanding); // before /invoices/:id
 router.get('/invoices/:id', invoice.getOne);
 
 // Payments & Ledger

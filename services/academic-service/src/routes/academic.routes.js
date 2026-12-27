@@ -7,6 +7,8 @@ const semester = require('../controllers/SemesterController');
 const enrollment = require('../controllers/EnrollmentController');
 const authenticate = require('../middlewares/auth.middleware');
 const { requireRole } = require('../middlewares/rbac.middleware');
+const validate = require('../middlewares/validate.middleware');
+const v = require('../validators/academic.validator');
 
 router.use(authenticate);
 
@@ -26,6 +28,7 @@ router.patch('/departments/:id',    requireRole('ADMIN', 'SUPER_ADMIN'), catalog
 router.get('/programs',             catalog.getPrograms);
 router.post('/programs',            requireRole('ADMIN', 'SUPER_ADMIN'), catalog.createProgram);
 router.get('/programs/:id',         catalog.getProgram);
+router.patch('/programs/:id',       requireRole('ADMIN', 'SUPER_ADMIN'), validate(v.updateProgramSchema), catalog.updateProgram);
 
 // ── Courses ────────────────────────────────────────────────────────────
 router.get('/courses',              catalog.getCourses);
@@ -44,12 +47,20 @@ router.get('/semesters',            semester.getSemesters);
 router.post('/semesters',           requireRole('ADMIN', 'SUPER_ADMIN'), semester.createSemester);
 router.get('/semesters/current',    semester.getCurrent);
 router.get('/semesters/:id',        semester.getSemester);
+router.patch('/semesters/:id',      requireRole('ADMIN', 'SUPER_ADMIN'), validate(v.updateSemesterSchema), semester.updateSemester);
 router.get('/semesters/:id/sections', semester.getSemesterSections);
 
 // ── Sections ───────────────────────────────────────────────────────────
 router.get('/sections',             semester.getSections);
 router.post('/sections',            requireRole('ADMIN', 'SUPER_ADMIN'), semester.createSection);
+router.get('/sections/mine',        requireRole('FACULTY'), validate(v.mySectionsSchema), semester.getMySections); // before /:sectionId
+router.get('/sections/:sectionId',  validate(v.sectionIdSchema), semester.getSection);
 router.patch('/sections/:sectionId', requireRole('ADMIN', 'SUPER_ADMIN', 'FACULTY'), semester.updateSection);
 router.get('/sections/:sectionId/enrollments', requireRole('ADMIN', 'FACULTY', 'SUPER_ADMIN'), enrollment.getSectionEnrollments);
+
+// ── Registration windows ───────────────────────────────────────────────
+router.get('/registration-windows',            validate(v.listWindowsSchema), semester.getWindows);
+router.post('/registration-windows',           requireRole('ADMIN', 'SUPER_ADMIN'), validate(v.createWindowSchema), semester.createWindow);
+router.post('/registration-windows/:id/close', requireRole('ADMIN', 'SUPER_ADMIN'), validate(v.windowIdSchema), semester.closeWindow);
 
 module.exports = router;

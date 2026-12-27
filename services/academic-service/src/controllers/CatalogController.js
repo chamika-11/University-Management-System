@@ -20,6 +20,7 @@ class CatalogController {
   createProgram = asyncHandler(async (req, res) => { const p = await catalogService.createProgram(req.body); res.status(201).json({ success: true, data: { program: p } }); });
   getPrograms   = asyncHandler(async (req, res) => { const programs = await catalogService.getPrograms(req.query.departmentId ? { departmentId: req.query.departmentId } : {}); res.status(200).json({ success: true, data: { programs } }); });
   getProgram    = asyncHandler(async (req, res) => { const p = await catalogService.getProgram(req.params.id); res.status(200).json({ success: true, data: { program: p } }); });
+  updateProgram = asyncHandler(async (req, res) => { const p = await catalogService.updateProgram(req.params.id, req.body); res.status(200).json({ success: true, data: { program: p } }); });
 
   // Courses
   createCourse  = asyncHandler(async (req, res) => { const c = await catalogService.createCourse(req.body); res.status(201).json({ success: true, data: { course: c } }); });

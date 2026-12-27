@@ -422,30 +422,20 @@ Warrants Playwright for:
 
 ---
 
-## 10. Open Questions / Discrepancies Found
+## 10. Open Questions / Discrepancies Found (resolved)
 
-1. **`notification-service` absent from working hypothesis for admin.** The actual
-   `notification.routes.js` gates template CRUD and manual send to `ADMIN`/`SUPER_ADMIN`.
-   This portal therefore needs `notificationClient.ts` and `features/notifications-admin/`.
-   Corrected above.
+All of the questions below were settled while building the portal. The original notes are kept short for history.
 
-2. **Refresh token storage.** `auth.routes.js` exposes `POST /auth/refresh` but does not
-   show whether the backend sets an `httpOnly` cookie for the refresh token or returns it in
-   the response body. Confirm with the backend team before implementing `tokenStorage.ts`.
+1. **notification-service for admin**: done. Template CRUD and manual send are at **Notifications** (`/notifications`), backed by `/api/v1/notifications/templates` and `/send` (ADMIN/SUPER_ADMIN).
 
-3. **BFF paths not found in service routes.** `AdminDashboardAggregatorController.js` calls
-   `/api/v1/admissions/stats/summary` and `/api/v1/reports/kpis/summary` — neither is listed
-   in `admission.routes.js` or `reporting.routes.js`. These may be unimplemented stubs; the
-   dashboard BFF will silently return `null` for those keys until they exist.
+2. **Refresh token storage**: the backend returns the refresh token **in the response body**; it sets no cookie. `@ulms/shared-ui` keeps the access token in memory and the refresh token in `sessionStorage`. The refresh token rotates on every use, so the axios interceptor refreshes single-flight: one `POST /auth/refresh`, and every queued request retries with the new token. Reusing an old refresh token returns 401 and revokes the whole token family.
 
-4. **User profile sub-paths in BFF.** `AdminDashboardAggregatorController.js` calls
-   `/api/v1/users/admin/:userId` which does not exist in `user.routes.js` or
-   `profile.routes.js`. Flag for backend team.
+3. **BFF admissions/KPI paths**: implemented. `GET /api/v1/admissions/stats/summary` and `GET /api/v1/reports/kpis/summary` now exist. The dashboard renders each BFF key on its own; when the BFF reports `status: 'degraded'`, only the failed card shows an error.
 
-5. **Dual gateway prefix for reporting-service.** The gateway routes reporting-service under
-   both `/api/v1/reports` *and* `/api/v1/audit`. The frontend `reportingClient.ts` must
-   cover both prefixes.
+4. **`/users/admin/:userId` in the BFF**: removed. The admin BFF now uses existing endpoints only.
 
-6. **Search-service payload schema.** `POST /api/v1/search/index` is admin-only but the
-   `search.routes.js` does not show the expected request body. The `features/search/`
-   `useReindex()` hook design is provisional until the service schema is documented.
+5. **Dual reporting prefix**: the admin API module calls both `/api/v1/reports/*` and `/api/v1/audit` (see `src/api/admin.js`).
+
+6. **Search reindex payload**: `POST /api/v1/search/index` takes `{ entityId, entityType, title, content?, category?, metadata? }` and upserts by `entityId`. The Search page's reindex form sends exactly that.
+
+New endpoints used by this portal are listed in `docs/api-contracts/new-endpoints.md`.
