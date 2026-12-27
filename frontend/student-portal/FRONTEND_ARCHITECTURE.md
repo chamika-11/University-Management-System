@@ -500,41 +500,31 @@ Warrants Playwright for:
 
 ---
 
-## 10. Open Questions / Discrepancies Found
+## 10. Open Questions / Discrepancies Found (resolved)
 
-1. **Admission application retrieval.** `admission.routes.js` shows `GET
-   /api/v1/admissions/applications/:id` requires authentication (via the `router.use(authenticate)`
-   block), but `POST /applications` (submit) and `POST /applications/:id/accept` (accept
-   offer) are **before** that middleware and therefore public. The student portal should call
-   `POST /accept` with the Bearer token attached anyway (for traceability), but the gateway
-   proxy will pass it through. Confirm with backend whether `GET /applications/:id` is
-   accessible to the applicant (unauthenticated) or only to authenticated users/staff.
+1. **Admission application retrieval**: the new `GET /api/v1/admissions/applications/mine` returns the applications filed under the signed-in user's id or account email. **Admission** (`/admission`) shows its status and lets the student accept an offer, with the Bearer token attached.
 
-2. **`document-service` missing from working hypothesis for student portal.** Students need
-   `GET /documents/certificates` (own certificates) and `GET /documents/files/:id`
-   (downloading lesson attachments). Added to Section 2. No upload capability exists for
-   `STUDENT` role in `document.routes.js`.
+2. **document-service**: certificates are listed and downloaded at **Certificates**. Lesson attachments stored through document-service (`/api/v1/documents/files/<id>`) are downloaded with the auth header via `downloadFile`. Students cannot upload documents, but they can upload assignment files through the shared `FileUpload`.
 
-3. **Refresh token storage** — same open question as other portals. Confirm whether the
-   backend sets an `httpOnly` cookie or returns the refresh token in the response body.
+3. **Refresh token storage**: the refresh token is returned in the response body and kept in `sessionStorage`. The refresh is single-flight because tokens rotate (see the admin portal, §10.2).
 
-4. **BFF paths not confirmed in service routes.** `StudentDashboardAggregatorController.js`
-   calls `/api/v1/grades/student/:userId/gpa` and `/api/v1/attendance/student/:userId/summary`
-   — neither is listed in `grading.routes.js` or `timetable.routes.js`. These may be
-   unimplemented stubs; the BFF will return `null` for those keys until the routes exist.
+4. **Student BFF paths**: implemented. The BFF uses:
+   - `GET /api/v1/enrollments/student/:id`
+   - `GET /api/v1/grades/student/:id/gpa`
+   - `GET /api/v1/attendance/student/:id/summary`
+   - `GET /api/v1/finance/invoices/student/:id`
+   - `GET /api/v1/notifications/unread-count`
 
-5. **`GET /api/v1/assessments/` scope.** `assessment.routes.js` exposes `GET /` with no
-   explicit STUDENT role guard. It is unclear whether this returns only the authenticated
-   student's assigned assessments or all assessments (faculty-scoped). The
-   `useMyAssessments()` hook should accept section or student query params — confirm the
-   filtering contract with the backend.
+   `GET /api/v1/bff/student/timetable` merges the weekly timetable across confirmed enrollments.
 
-6. **Payment gateway integration.** `finance.routes.js` exposes `POST /finance/payments/charge`
-   but the `PaymentController` implementation is not inspected. The student portal's
-   `useProcessPayment()` hook design (synchronous vs. polling-based) depends on whether this
-   endpoint returns a final result immediately or a payment reference for status polling.
-   Confirm with the backend team before implementing the payment modal.
+5. **`GET /api/v1/assessments/` scope**: students and staff must pass `sectionId`; without it the request is rejected with `SECTION_ID_REQUIRED`. Faculty without `sectionId` get their own assignments. Students read their own work through `GET /assessments/:id/my-submission` and `GET /assessments/submissions/me`.
 
-7. **Forum scope.** Same as faculty portal — `GET /forums/posts` does not show a section
-   filter in the route definition. Confirm whether `?sectionId=` is supported, otherwise
-   students would see all forum posts across all sections.
+6. **Payment flow**: `POST /api/v1/finance/payments/charge` is synchronous and returns the final result. **Fees** shows the outcome right away. The payment is simulated: cards starting `4000` are declined and any other valid number succeeds.
+
+7. **Forum scope**: same as the faculty portal. A course's **Forum** tab uses `?courseId=<courseId>`, and the top-level **Forum** page uses `?courseId=none` for campus-wide posts.
+
+Other notes:
+- Mobile-first: every route was checked at 375×812 for horizontal overflow and console errors.
+- Quizzes are timed attempts with a countdown. The attempt auto-submits at 0, and the student is warned before leaving the page. Correct answers are never sent to students before they submit.
+
+New endpoints are listed in `docs/api-contracts/new-endpoints.md`.
