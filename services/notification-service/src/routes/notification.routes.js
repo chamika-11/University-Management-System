@@ -47,12 +47,13 @@ router.patch('/:id/read', asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: { notification } });
 }));
 
-// Preferences
+// Get my notification preferences (defaults apply until saved)
 router.get('/preferences', asyncHandler(async (req, res) => {
   const pref = await UserPreference.findOne({ userId: req.user.id }) || { channels: { email: true, sms: false, push: true }, mutedTopics: [] };
   res.status(200).json({ success: true, data: { preferences: pref } });
 }));
 
+// Update my notification preferences: channels, muted topics, quiet hours
 router.put('/preferences', asyncHandler(async (req, res) => {
   // Only preference fields may be set; never userId or other document fields.
   const update = {};
@@ -67,23 +68,25 @@ router.put('/preferences', asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, data: { preferences: pref } });
 }));
 
-// Templates (ADMIN only)
+// List notification templates
 router.get('/templates', requireRole('ADMIN', 'SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const templates = await NotificationTemplate.find().sort({ slug: 1 });
   res.status(200).json({ success: true, data: { templates } });
 }));
 
+// Create a notification template
 router.post('/templates', requireRole('ADMIN', 'SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const template = await NotificationTemplate.create(req.body);
   res.status(201).json({ success: true, data: { template } });
 }));
 
+// Edit a notification template
 router.patch('/templates/:id', requireRole('ADMIN', 'SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const template = await NotificationTemplate.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true });
   res.status(200).json({ success: true, data: { template } });
 }));
 
-// Manual send (ADMIN)
+// Send a notification manually from a template
 router.post('/send', requireRole('ADMIN', 'SUPER_ADMIN'), asyncHandler(async (req, res) => {
   const { templateSlug, recipientId, recipientEmail, variables } = req.body;
   await dispatcher.dispatch({ templateSlug, recipientId, recipientEmail, variables });

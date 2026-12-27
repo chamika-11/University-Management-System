@@ -8,10 +8,10 @@ const { requireRole } = require('../middlewares/rbac.middleware');
 
 router.use(authenticate);
 
-// Public lookup search api
+// Search indexed content (books, courses, …)
 router.get('/', controller.search);
 
-// Internal admin indexing trigger
+// Add or update a document in the search index
 router.post('/index', requireRole('ADMIN', 'SUPER_ADMIN'), controller.index);
 
 module.exports = router;
