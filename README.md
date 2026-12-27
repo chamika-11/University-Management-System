@@ -71,6 +71,8 @@ portal ──Bearer JWT──▶ api-gateway :8000 ──x-user-id / x-user-role
 
 ## API reference
 
+- **Swagger UI**: <http://localhost:8000/api-docs> documents all ~230 operations, grouped by area. Log in with `POST /api/v1/auth/login`, click **Authorize**, paste the access token, then use **Try it out**. The raw OpenAPI 3 file is at <http://localhost:8000/api-docs.json> (import it into Postman or a code generator).
+- **Keeping it current**: the spec is generated from the code (routes, `requireRole` guards, zod validators and the gateway path table), never written by hand. After you add or change a route, run `npm run docs:openapi` and commit `api-gateway/src/docs/openapi.json`; `npm run docs:openapi -- --check` fails when it is stale. A comment above a route becomes its summary.
 - **New LMS endpoints**: [`docs/api-contracts/new-endpoints.md`](docs/api-contracts/new-endpoints.md) lists all 50 added endpoints and the extras the portals needed, with roles and examples.
 - **Per-portal architecture**: each portal has a `frontend/<portal>/FRONTEND_ARCHITECTURE.md` describing its routes, query keys and auth.
 

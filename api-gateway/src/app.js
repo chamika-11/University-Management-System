@@ -6,9 +6,13 @@ const { globalLimiter, authLimiter } = require('./middlewares/rateLimiter.middle
 const healthRoutes = require('./routes/health.routes');
 const bffRoutes = require('./routes/bff.routes');
 const proxyRoutes = require('./routes/proxy.routes');
+const docsRoutes = require('./routes/docs.routes');
 const errorHandler = require('./middlewares/errorHandler.middleware');
 
 const app = express();
+
+// API docs first: Swagger UI serves its own scripts and styles, which helmet's default CSP would block.
+app.use(docsRoutes);
 
 app.use(helmet());
 app.use(cors());
