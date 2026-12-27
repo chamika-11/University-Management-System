@@ -444,36 +444,23 @@ Warrants Playwright for:
 
 ---
 
-## 10. Open Questions / Discrepancies Found
+## 10. Open Questions / Discrepancies Found (resolved)
 
-1. **Examination ticket generation is ADMIN/SUPER_ADMIN-only.** `examination.routes.js`
-   shows `POST /examinations/tickets` and `PATCH /examinations/tickets/:id/approve` gated to
-   `ADMIN`/`SUPER_ADMIN`, not `FACULTY`. The faculty portal can only view schedules and
-   retrieve their own ticket (`GET /tickets`). The working hypothesis listed
-   `examination-service` without this distinction. The `features/examinations/` folder should
-   not expose generate/approve UI.
+1. **Examination tickets are admin-only**: confirmed. The faculty **Examinations** page is a read-only list of exam schedules, with no generate or approve UI.
 
-2. **AI-RAG service is a Python FastAPI stub.** `chat_router.py` and `ingestion_router.py`
-   are placeholders (hardcoded responses). The frontend `aiRagClient.ts` should be designed
-   for streaming responses but fall back gracefully to single-shot until the backend LangChain
-   integration is complete.
+2. **AI-RAG service**: out of scope for this release. **Assistant** (`/assistant`) shows a "Coming soon" page from `@ulms/shared-ui` and makes no calls to the AI service.
 
-3. **Refresh token storage** — same open question as admin portal (§10.2 there). Decision
-   from backend team needed.
+3. **Refresh token storage**: the refresh token is returned in the response body and kept in `sessionStorage`. The refresh is single-flight because tokens rotate (see the admin portal, §10.2).
 
-4. **BFF paths not confirmed in service routes.** `FacultyDashboardAggregatorController.js`
-   calls `/api/v1/enrollments/sections/faculty/:userId` and
-   `/api/v1/timetable/faculty/:userId` — neither is listed in `enrollment.routes.js` or
-   `timetable.routes.js`. These aggregation paths may be unimplemented. The BFF will return
-   `null` for those keys until they exist.
+4. **Faculty BFF paths**: implemented. The BFF uses `GET /api/v1/academics/sections/mine`, `GET /api/v1/timetable/faculty/:facultyId`, `GET /api/v1/assessments/pending-grading` and `GET /api/v1/notifications/unread-count`.
 
-5. **`GET /api/v1/grades/grades` scope.** `grading.routes.js` exposes `GET /grades/grades`
-   with no explicit role guard after the `router.use(authenticate)` middleware. It is unclear
-   whether this returns the authenticated user's own grades (student context) or a section's
-   grades (faculty context). The `useSubmitGrades` hook assumes it is faculty-scoped; confirm
-   with the backend team.
+5. **`GET /grades/grades` scope**: students only ever get their own published grades. Faculty and admins can filter with `studentId` and `courseId`. The gradebook does not use this route. It uses `GET /api/v1/grades/sections/:sectionId` and `POST /api/v1/grades/bulk`; bulk sends only the changed marks, and published grades are locked.
 
-6. **Forum scope (course/section vs. global).** `forum.routes.js` shows `GET /forums/posts`
-   with no section filter in the route itself. It is unknown whether filtering by section is
-   done via query parameter. The `useForumPosts` hook should accept a `sectionId` query param
-   and confirm it is supported by the service.
+6. **Forum scope**: posts carry an optional `courseId`. `GET /api/v1/forums/posts?courseId=<id>` lists one course's posts, and `?courseId=none` lists campus-wide posts. The section workspace's **Forum** tab passes the section's course, and the top-level **Forum** page shows campus-wide posts. Faculty can pin posts and delete any post (moderator role).
+
+What else was built:
+- **Section workspace** (`/sections/:sectionId`). Its tabs are roster, content, announcements, assignments, quizzes, gradebook, attendance, progress, live, forum and syllabus.
+- **Quiz builder.** Once a quiz has attempts, its questions can no longer be changed. Publish and close-date changes are still allowed, sent as a partial `PATCH`.
+- **Attendance.** A session is opened from a timetable slot. In the mark sheet, "Mark the rest present" fills the remaining students, then "Save & close".
+
+New endpoints are listed in `docs/api-contracts/new-endpoints.md`.
